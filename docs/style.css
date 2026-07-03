@@ -96,6 +96,22 @@ button:hover,
   border-color: var(--accent);
 }
 
+#render-button {
+  width: 100%;
+  margin-top: 4px;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+}
+
+.privacy {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
 .check {
   grid-template-columns: 18px 1fr;
   align-items: center;
@@ -188,6 +204,11 @@ tr {
 
 tr:hover {
   background: #e6fffb;
+}
+
+.empty-row td {
+  color: var(--muted);
+  text-align: left;
 }
 
 @media (max-width: 1000px) {

@@ -54,6 +54,14 @@ h1 {
   line-height: 1.1;
 }
 
+.dataset-note {
+  margin: -8px 0 16px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
 label {
   display: grid;
   gap: 6px;
@@ -103,6 +111,33 @@ button:hover,
   background: var(--accent);
   color: #fff;
   font-weight: 700;
+}
+
+.button-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+
+#load-button {
+  width: 100%;
+  border-color: #2563eb;
+  background: #2563eb;
+  color: #fff;
+  font-weight: 700;
+}
+
+#clear-button {
+  min-width: 76px;
+  border-color: #b8c2d0;
+  background: #fff;
+  color: var(--ink);
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
 .privacy {
@@ -169,7 +204,7 @@ button:hover,
 
 .table-tools {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
   gap: 8px;
   margin-bottom: 12px;
 }
@@ -204,6 +239,11 @@ tr {
 
 tr:hover {
   background: #e6fffb;
+}
+
+.empty-row td {
+  color: var(--muted);
+  text-align: left;
 }
 
 @media (max-width: 1000px) {

@@ -1,25 +1,32 @@
 const state = {
   felJson: null,
   pdbText: "",
+  selectedFelFile: null,
+  selectedPdbFile: null,
   scores: [],
   viewer: null,
   selectedChain: "A",
   residueOffset: 0,
   mode: "omega",
   threshold: 0.1,
+  significanceFilter: "all",
   showUnmapped: true,
 };
 
 const defaultStructure = `./data/${window.FELMAP3D_DEFAULT_STRUCTURE || "structure.pdb"}`;
 const defaultFel = `./data/${window.FELMAP3D_DEFAULT_FEL || "example.fel.json"}`;
+const defaultLabel = window.FELMAP3D_DEFAULT_LABEL || "default spike dataset";
 
 const els = {
   felFile: document.querySelector("#fel-file"),
   structureFile: document.querySelector("#structure-file"),
+  loadButton: document.querySelector("#load-button"),
+  clearButton: document.querySelector("#clear-button"),
   chainId: document.querySelector("#chain-id"),
   residueOffset: document.querySelector("#residue-offset"),
   modeSelect: document.querySelector("#mode-select"),
   threshold: document.querySelector("#threshold"),
+  significanceFilter: document.querySelector("#significance-filter"),
   showUnmapped: document.querySelector("#show-unmapped"),
   renderButton: document.querySelector("#render-button"),
   legend: document.querySelector("#legend"),
@@ -37,6 +44,7 @@ async function init() {
     state.felJson = await fetchJson(defaultFel);
     state.pdbText = await fetchText(defaultStructure);
     renderFromInputs();
+    els.tooltip.value = `Showing ${defaultLabel}`;
   } catch (error) {
     els.tooltip.value = "Upload a HyPhy FEL JSON file and PDB structure to begin.";
   }
@@ -44,17 +52,25 @@ async function init() {
 
 function bindControls() {
   els.felFile.addEventListener("change", async (event) => {
-    const file = event.target.files[0];
-    if (!file) return;
-    state.felJson = JSON.parse(await file.text());
-    els.tooltip.value = `${file.name} loaded`;
+    state.selectedFelFile = event.target.files[0] || null;
+    updateLoadButton();
   });
 
   els.structureFile.addEventListener("change", async (event) => {
-    const file = event.target.files[0];
-    if (!file) return;
-    state.pdbText = await file.text();
-    els.tooltip.value = `${file.name} loaded`;
+    state.selectedPdbFile = event.target.files[0] || null;
+    updateLoadButton();
+  });
+
+  els.loadButton.addEventListener("click", async () => {
+    try {
+      await loadUploadedFiles();
+    } catch (error) {
+      els.tooltip.value = error.message;
+    }
+  });
+
+  els.clearButton.addEventListener("click", () => {
+    clearPage();
   });
 
   els.renderButton.addEventListener("click", () => {
@@ -86,6 +102,11 @@ function bindControls() {
     renderAll();
   });
 
+  els.significanceFilter.addEventListener("change", () => {
+    state.significanceFilter = els.significanceFilter.value;
+    renderAll();
+  });
+
   els.showUnmapped.addEventListener("change", () => {
     state.showUnmapped = els.showUnmapped.checked;
     renderStructure();
@@ -96,6 +117,44 @@ function bindControls() {
       renderTable(button.dataset.sort);
     });
   });
+}
+
+function updateLoadButton() {
+  const ready = Boolean(state.selectedFelFile && state.selectedPdbFile);
+  els.loadButton.disabled = !ready;
+  if (ready) {
+    els.tooltip.value = `Ready to load ${state.selectedFelFile.name} and ${state.selectedPdbFile.name}`;
+  } else if (state.selectedFelFile || state.selectedPdbFile) {
+    els.tooltip.value = "Choose both a HyPhy FEL JSON file and a PDB structure.";
+  }
+}
+
+async function loadUploadedFiles() {
+  if (!state.selectedFelFile || !state.selectedPdbFile) {
+    throw new Error("Choose both a HyPhy FEL JSON file and a PDB structure before loading.");
+  }
+
+  state.felJson = JSON.parse(await state.selectedFelFile.text());
+  state.pdbText = await state.selectedPdbFile.text();
+  renderFromInputs();
+  els.tooltip.value = `Loaded ${state.selectedFelFile.name} and ${state.selectedPdbFile.name}`;
+}
+
+function clearPage() {
+  state.felJson = null;
+  state.pdbText = "";
+  state.selectedFelFile = null;
+  state.selectedPdbFile = null;
+  state.scores = [];
+  els.felFile.value = "";
+  els.structureFile.value = "";
+  els.tooltip.value = "Cleared. Choose a FEL JSON file and PDB structure to load.";
+  els.table.replaceChildren();
+  updateLoadButton();
+  if (state.viewer) {
+    state.viewer.clear();
+    state.viewer.render();
+  }
 }
 
 async function fetchJson(url) {
@@ -114,6 +173,7 @@ function renderFromInputs() {
   state.selectedChain = els.chainId.value.trim() || "A";
   state.residueOffset = Number.parseInt(els.residueOffset.value || "0", 10) || 0;
   state.threshold = Number(els.threshold.value || "0.1");
+  state.significanceFilter = els.significanceFilter.value;
 
   if (!state.felJson || !state.pdbText) {
     throw new Error("Please upload both a HyPhy FEL JSON file and a PDB file.");
@@ -226,7 +286,7 @@ function renderAll() {
 
 function renderStructure() {
   if (!state.viewer || !state.pdbText) return;
-  const scores = scoresForChain();
+  const scores = visibleScores();
 
   state.viewer.clear();
   state.viewer.addModel(state.pdbText, "pdb");
@@ -269,8 +329,18 @@ function scoresForChain() {
   return state.scores.filter((score) => score.chain === state.selectedChain);
 }
 
+function visibleScores() {
+  return scoresForChain().filter((score) => isVisibleBySignificance(score));
+}
+
+function isVisibleBySignificance(score) {
+  if (state.significanceFilter === "all") return true;
+  const value = score[state.significanceFilter];
+  return value !== null && value !== undefined && value <= state.threshold;
+}
+
 function scoreForAtom(atom) {
-  return state.scores.find((score) => score.chain === atom.chain && String(score.pdb_residue) === String(atom.resi));
+  return visibleScores().find((score) => score.chain === atom.chain && String(score.pdb_residue) === String(atom.resi));
 }
 
 function normalizeResidue(residue) {
@@ -337,13 +407,22 @@ function renderLegend() {
 }
 
 function renderTable(sortKey) {
-  const rows = scoresForChain()
+  const rows = visibleScores()
     .slice()
     .sort((a, b) => numericValue(b[sortKey]) - numericValue(a[sortKey]));
+
+  if (!rows.length) {
+    const empty = document.createElement("tr");
+    empty.className = "empty-row";
+    empty.innerHTML = `<td colspan="5">No sites match the current significance filter.</td>`;
+    els.table.replaceChildren(empty);
+    return;
+  }
 
   els.table.replaceChildren(
     ...rows.map((score) => {
       const row = document.createElement("tr");
+      row.title = tooltipFor(score);
       row.innerHTML = `
         <td>${score.fel_site}</td>
         <td>${score.chain}:${score.pdb_residue}</td>

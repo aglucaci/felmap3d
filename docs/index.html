@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>felmap3d</title>
-    <link rel="stylesheet" href="./style.css?v=0.1.0" />
+    <link rel="stylesheet" href="./style.css?v=0.1.1" />
     <script src="https://3Dmol.org/build/3Dmol-min.js"></script>
   </head>
   <body>
@@ -12,16 +12,20 @@
       <aside class="panel controls">
         <h1>felmap3d</h1>
         <label>
-          Scores
-          <input id="scores-file" type="file" accept=".json,application/json" />
+          HyPhy FEL JSON
+          <input id="fel-file" type="file" accept=".json,application/json" />
         </label>
         <label>
-          Structure
-          <input id="structure-file" type="file" accept=".pdb,.cif,.mmcif" />
+          PDB structure
+          <input id="structure-file" type="file" accept=".pdb,.ent,.txt" />
         </label>
         <label>
-          Chain
-          <select id="chain-select"></select>
+          Chain ID
+          <input id="chain-id" type="text" value="A" maxlength="3" />
+        </label>
+        <label>
+          Residue offset
+          <input id="residue-offset" type="number" value="0" />
         </label>
         <label>
           Color mode
@@ -37,10 +41,20 @@
           Significance threshold
           <input id="threshold" type="number" min="0" max="1" step="0.01" value="0.10" />
         </label>
+        <label>
+          Show sites
+          <select id="significance-filter">
+            <option value="all">All FEL sites</option>
+            <option value="p_value">Significant by p-value</option>
+            <option value="q_value">Significant by q-value</option>
+          </select>
+        </label>
         <label class="check">
           <input id="show-unmapped" type="checkbox" checked />
           <span>Show unmapped residues</span>
         </label>
+        <button id="render-button" type="button">Render structure</button>
+        <p class="privacy">Files are read in your browser; uploads stay on your computer.</p>
         <div class="legend" id="legend"></div>
         <a class="download" href="./data/scores.csv" download>Download CSV</a>
       </aside>
@@ -74,7 +88,8 @@
     </main>
     <script>
       window.FELMAP3D_DEFAULT_STRUCTURE = "structure.pdb";
+      window.FELMAP3D_DEFAULT_FEL = "example.fel.json";
     </script>
-    <script src="./app.js?v=0.1.0"></script>
+    <script src="./app.js?v=0.1.1"></script>
   </body>
 </html>

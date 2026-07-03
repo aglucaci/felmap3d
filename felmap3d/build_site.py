@@ -84,13 +84,20 @@ def _extract_first_structure(source: Path, data_dir: Path) -> Path:
         if not candidates:
             raise ValueError(f"No PDB or mmCIF file found in {source}")
 
-        candidates.sort(key=lambda name: (0 if ".pdb" in name.lower() else 1, name))
+        candidates.sort(key=_structure_priority)
         picked = candidates[0]
         suffix = Path(picked).suffix.lower()
         out = data_dir / f"structure{'.cif' if suffix in {'.cif', '.mmcif'} else '.pdb'}"
         with archive.open(picked) as src, out.open("wb") as dst:
             shutil.copyfileobj(src, dst)
         return out
+
+
+def _structure_priority(name: str) -> tuple[int, int, str]:
+    lowered = name.lower()
+    is_pdb = Path(name).suffix.lower() == ".pdb"
+    is_rank_001 = "rank_001" in lowered
+    return (0 if is_pdb else 1, 0 if is_rank_001 else 1, name)
 
 
 def _copy_web_assets(out: Path, structure_name: str) -> None:
