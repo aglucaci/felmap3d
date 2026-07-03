@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "felmap3d"
+version = "0.1.0"
+description = "Map HyPhy FEL sitewise dN/dS estimates onto protein structure in the browser."
+readme = "README.md"
+requires-python = ">=3.9"
+authors = [{ name = "felmap3d contributors" }]
+license = { text = "MIT" }
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
+
+[project.scripts]
+felmap3d = "felmap3d.cli:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.setuptools.package-data]
+"felmap3d.web" = ["*.html", "*.js", "*.css"]
